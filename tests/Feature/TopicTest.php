@@ -66,4 +66,22 @@ class TopicTest extends TestCase
 
         $this->assertDatabaseHas('topics', ['id' => $topic->id, 'name' => 'English Grammar']);
     }
+
+    public function test_creating_a_topic_flashes_a_toast(): void
+    {
+        $user = User::factory()->create(['role' => 'instructor']);
+        $subject = Subject::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->post('/topics', [
+                'subject_id' => $subject->id,
+                'name' => 'Analogies',
+            ]);
+
+        $this->assertToast(
+            $response,
+            'success',
+            'Topic added.'
+        );
+    }
 }

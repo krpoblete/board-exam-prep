@@ -1,5 +1,6 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 import type {
     ChoiceInput,
     Difficulty,
@@ -44,7 +45,6 @@ export default function QuestionForm({ question, subjects, tagNames }: Props) {
         question ? String(question.subject_id) : '',
     );
     const [tagText, setTagText] = useState(question?.tags.join(', ') ?? '');
-    const [statusError, setStatusError] = useState<string | null>(null);
 
     const form = useForm({
         topic_id: question ? String(question.topic_id) : '',
@@ -97,9 +97,14 @@ export default function QuestionForm({ question, subjects, tagNames }: Props) {
         if (isEdit) {
             form.put(questionRoutes.update(question.id).url, {
                 preserveScroll: true,
+                onError: () =>
+                    toast.error('Please fix the highlighted fields.'),
             });
         } else {
-            form.post(questionRoutes.store().url);
+            form.post(questionRoutes.store().url, {
+                onError: () =>
+                    toast.error('Please fix the highlighted fields.'),
+            });
         }
     }
 
@@ -113,14 +118,14 @@ export default function QuestionForm({ question, subjects, tagNames }: Props) {
                 ? questionRoutes.publish
                 : questionRoutes.unpublish;
 
-        setStatusError(null);
         router.post(
             route(question.id).url,
             {},
             {
                 preserveScroll: true,
+                onSuccess: () => router.flushAll(),
                 onError: (errs) =>
-                    setStatusError(errs.status ?? 'Could not change status.'),
+                    toast.error(errs.status ?? 'Could not change status.'),
             },
         );
     }
@@ -164,9 +169,6 @@ export default function QuestionForm({ question, subjects, tagNames }: Props) {
                             </Button>
                         )}
                     </div>
-                )}
-                {statusError && (
-                    <p className="text-sm text-destructive">{statusError}</p>
                 )}
                 {locked && (
                     <p className="rounded-md border p-3 text-sm">

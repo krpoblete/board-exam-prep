@@ -1,5 +1,6 @@
-import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { Head, router, useForm } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import type { ImportPreview } from '@/types/question';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,16 +23,18 @@ interface Props {
 
 export default function QuestionsImport({ preview, imported }: Props) {
     const form = useForm<{ file: File | null }>({ file: null });
-    const [commitError, setCommitError] = useState<string | null>(null);
     const [importing, setImporting] = useState(false);
 
     function check(e: React.FormEvent) {
         e.preventDefault();
-        form.post(importRoutes.preview().url, { forceFormData: true });
+        form.post(importRoutes.preview().url, {
+            forceFormData: true,
+            onError: (errs) =>
+                toast.error(errs.file ?? 'Could not check the file.'),
+        });
     }
 
     function commit() {
-        setCommitError(null);
         router.post(
             importRoutes.store().url,
             {},
@@ -40,13 +43,12 @@ export default function QuestionsImport({ preview, imported }: Props) {
                 onFinish: () => setImporting(false),
                 onSuccess: () => router.flushAll(),
                 onError: (errs) =>
-                    setCommitError(errs.file ?? 'The import failed.'),
+                    toast.error(errs.file ?? 'The import failed.'),
             },
         );
     }
 
     function discard() {
-        setCommitError(null);
         router.delete(importRoutes.discard().url);
     }
 
@@ -56,6 +58,21 @@ export default function QuestionsImport({ preview, imported }: Props) {
         preview.total > 0 &&
         preview.invalid === 0;
 
+    useEffect(() => {
+        if (typeof imported === 'number') {
+            toast.success(`Imported ${imported} question(s) as drafts.`, {
+                id: 'questions-imported',
+                action: {
+                    label: 'View drafts',
+                    onClick: () =>
+                        router.visit(
+                            `${questionRoutes.index().url}?status=draft`,
+                        ),
+                },
+            });
+        }
+    }, [imported]);
+
     return (
         <>
             <Head title="Import questions" />
@@ -63,19 +80,6 @@ export default function QuestionsImport({ preview, imported }: Props) {
                 <h1 className="text-xl font-semibold">
                     Import questions from CSV
                 </h1>
-
-                {typeof imported === 'number' && (
-                    <div className="flex items-center justify-between rounded-md border p-3 text-sm">
-                        <span>Imported {imported} question(s) as drafts.</span>
-                        <Button asChild size="sm" variant="outline">
-                            <Link
-                                href={`${questionRoutes.index().url}?status=draft`}
-                            >
-                                View drafts
-                            </Link>
-                        </Button>
-                    </div>
-                )}
 
                 <section className="space-y-2 text-sm">
                     <p>
@@ -144,11 +148,6 @@ export default function QuestionsImport({ preview, imported }: Props) {
                         {preview.fatal && (
                             <p className="text-sm text-destructive">
                                 {preview.fatal}
-                            </p>
-                        )}
-                        {commitError && (
-                            <p className="text-sm text-destructive">
-                                {commitError}
                             </p>
                         )}
                         {preview.invalid > 0 && (

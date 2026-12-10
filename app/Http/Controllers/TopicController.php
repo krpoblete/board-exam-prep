@@ -29,6 +29,10 @@ class TopicController extends Controller
     public function store(StoreTopicRequest $request): RedirectResponse
     {
         Topic::create($request->validated());
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Topic added.',
+        ]);
 
         return back();
     }
@@ -36,6 +40,10 @@ class TopicController extends Controller
     public function update(UpdateTopicRequest $request, Topic $topic): RedirectResponse
     {
         $topic->update($request->validated());
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Topic renamed.',
+        ]);
 
         return back();
     }
@@ -44,6 +52,10 @@ class TopicController extends Controller
     {
         Gate::authorize('delete', $topic);
         $topic->delete();
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Topic deleted.',
+        ]);
 
         return back();
     }

@@ -75,6 +75,10 @@ class QuestionController extends Controller
     public function store(StoreQuestionRequest $request, SaveQuestion $save): RedirectResponse
     {
         $question = $save->handle($request->validated(), $request->user());
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Question created.',
+        ]);
 
         return to_route('questions.edit', $question);
     }
@@ -150,6 +154,10 @@ class QuestionController extends Controller
     public function update(UpdateQuestionRequest $request, Question $question, SaveQuestion $save): RedirectResponse
     {
         $save->handle($request->validated(), $request->user(), $question);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Question saved.',
+        ]);
 
         return back();
     }
@@ -161,6 +169,10 @@ class QuestionController extends Controller
     {
         Gate::authorize('delete', $question);
         $question->delete();
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Question deleted.',
+        ]);
 
         return to_route('questions.index');
     }
@@ -168,6 +180,10 @@ class QuestionController extends Controller
     public function publish(Question $question): RedirectResponse
     {
         Gate::authorize('publish', $question);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Question published.',
+        ]);
 
         if (! $question->hasValidChoices()) {
             throw ValidationException::withMessages([
@@ -184,6 +200,10 @@ class QuestionController extends Controller
     {
         Gate::authorize('unpublish', $question);
         $question->update(['status' => QuestionStatus::Draft]);
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => 'Question unpublished.',
+        ]);
 
         return back();
     }
@@ -266,12 +286,17 @@ class QuestionController extends Controller
             $apply(Question::with('choices')->whereIn('id', $data['ids'])->get());
         }
 
-        return back()->with('bulk', [
-            'action' => $publishing
-                ? 'published'
-                : 'unpublished',
-            'count' => $changed,
-            'skipped' => $skipped,
+        $message = ($publishing ? 'Published' : 'Unpublished')." {$changed} question(s).";
+
+        if ($skipped > 0) {
+            $message .= " Skipped {$skipped} without two choices and exactly one correct answer.";
+        }
+
+        Inertia::flash('toast', [
+            'type' => $skipped > 0 ? 'warning' : 'success',
+            'message' => $message,
         ]);
+
+        return back();
     }
 }

@@ -1,5 +1,6 @@
 import { Head, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,12 +41,7 @@ function TopicRowItem({ topic }: { topic: TopicRowData }) {
                     setError(null);
                     router.flushAll();
                 },
-                onError: (errs) =>
-                    setError(
-                        errs.name ??
-                            Object.values(errs)[0] ??
-                            'Could not save.',
-                    ),
+                onError: () => toast.error('Could not rename the topic.'),
             },
         );
     }
@@ -61,6 +57,10 @@ function TopicRowItem({ topic }: { topic: TopicRowData }) {
             router.delete(topicRoutes.destroy(topic.id).url, {
                 preserveScroll: true,
                 onSuccess: () => router.flushAll(),
+                onError: (errs) =>
+                    toast.error(
+                        Object.values(errs)[0] ?? 'Could not delete the topic.',
+                    ),
             });
         }
     }
@@ -139,6 +139,7 @@ function AddTopic({ subjectId }: { subjectId: number }) {
                         form.reset('name');
                         router.flushAll();
                     },
+                    onError: () => toast.error('Could not add the topic.'),
                 });
             }}
         >

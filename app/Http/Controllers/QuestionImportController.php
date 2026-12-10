@@ -158,6 +158,10 @@ class QuestionImportController extends Controller
         Gate::authorize('import', Question::class);
 
         $this->discardStaged($request);
+        Inertia::flash('toast', [
+            'type' => 'info',
+            'message' => 'Import discarded.',
+        ]);
 
         return to_route('questions.import.create');
     }

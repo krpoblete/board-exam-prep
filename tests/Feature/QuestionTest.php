@@ -153,17 +153,18 @@ class QuestionTest extends TestCase
         $ready = $this->questionWithChoices();
         $broken = Question::factory()->create(['status' => 'draft']);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->post('/questions/bulk-publish', ['ids' => [
                 $ready->id,
                 $broken->id,
             ]])
-            ->assertRedirect()
-            ->assertSessionHas('bulk', [
-                'action' => 'published',
-                'count' => 1,
-                'skipped' => 1,
-            ]);
+            ->assertRedirect();
+
+        $this->assertToast(
+            $response,
+            'warning',
+            'Published 1 question(s). Skipped 1 without two choices and exactly one correct answer.',
+        );
 
         $this->assertSame('published', $ready->fresh()->status->value);
         $this->assertSame('draft', $broken->fresh()->status->value);
@@ -177,17 +178,18 @@ class QuestionTest extends TestCase
         $inFilter = $this->questionWithChoices(['topic_id' => $topicA->id]);
         $otherTopic = $this->questionWithChoices(['topic_id' => $topicB->id]);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->post('/questions/bulk-publish', [
                 'all_matching' => true,
                 'status' => 'draft',
                 'topic_id' => $topicA->id,
-            ])
-            ->assertSessionHas('bulk', [
-                'action' => 'published',
-                'count' => 1,
-                'skipped' => 0,
             ]);
+
+        $this->assertToast(
+            $response,
+            'success',
+            'Published 1 question(s).',
+        );
 
         $this->assertSame('published', $inFilter->fresh()->status->value);
         $this->assertSame('draft', $otherTopic->fresh()->status->value);
@@ -209,16 +211,17 @@ class QuestionTest extends TestCase
         $published = $this->questionWithChoices(['status' => 'published']);
         $draft = $this->questionWithChoices();
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->post('/questions/bulk-unpublish', ['ids' => [
                 $published->id,
                 $draft->id,
-            ]])
-            ->assertSessionHas('bulk', [
-                'action' => 'unpublished',
-                'count' => 1,
-                'skipped' => 0,
-            ]);
+            ]]);
+
+        $this->assertToast(
+            $response,
+            'success',
+            'Unpublished 1 question(s).',
+        );
 
         $this->assertSame('draft', $published->fresh()->status->value);
         $this->assertSame('draft', $draft->fresh()->status->value);
@@ -238,17 +241,18 @@ class QuestionTest extends TestCase
             'status' => 'published',
         ]);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->post('/questions/bulk-unpublish', [
                 'all_matching' => true,
                 'status' => 'published',
                 'topic_id' => $topicA->id,
-            ])
-            ->assertSessionHas('bulk', [
-                'action' => 'unpublished',
-                'count' => 1,
-                'skipped' => 0,
             ]);
+
+        $this->assertToast(
+            $response,
+            'success',
+            'Unpublished 1 question(s).',
+        );
 
         $this->assertSame('draft', $inFilter->fresh()->status->value);
         $this->assertSame('published', $otherTopic->fresh()->status->value);
@@ -262,5 +266,19 @@ class QuestionTest extends TestCase
         $this->actingAs($user)
             ->post('/questions/bulk-unpublish', ['ids' => [$question->id]])
             ->assertForbidden();
+    }
+
+    public function test_publishing_a_question_flashes_a_toast(): void
+    {
+        $user = User::factory()->create(['role' => 'instructor']);
+        $question = $this->questionWithChoices();
+
+        $response = $this->actingAs($user)->post("/questions/{$question->id}/publish");
+
+        $this->assertToast(
+            $response,
+            'success',
+            'Question published.'
+        );
     }
 }

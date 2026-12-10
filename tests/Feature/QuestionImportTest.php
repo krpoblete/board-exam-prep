@@ -117,12 +117,17 @@ class QuestionImportTest extends TestCase
     {
         $user = User::factory()->create(['role' => 'instructor']);
 
-        $this->actingAs($user)
+        $response = $this->actingAs($user)
             ->withSession($this->staged(self::VALID_ROW))
             ->delete('/questions/import')
             ->assertRedirect('/questions/import')
             ->assertSessionMissing('question_import');
 
-        $this->assertFalse(Storage::disk('local')->exists('import/test.csv'));
+        $this->assertFalse(Storage::disk('local')->exists('imports/test.csv'));
+        $this->assertToast(
+            $response,
+            'info',
+            'Import discarded.',
+        );
     }
 }

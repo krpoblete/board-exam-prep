@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+import { toast } from 'sonner';
 import type {
     Paginated,
     QuestionFilters,
@@ -33,11 +34,6 @@ interface Props {
     filters: QuestionFilters;
     subjects: SubjectOption[];
     tags: TagOption[];
-    bulk: {
-        action: 'published' | 'unpublished';
-        count: number;
-        skipped: number;
-    } | null;
 }
 
 const ALL = 'all';
@@ -81,7 +77,6 @@ export default function QuestionsIndex({
     filters,
     subjects,
     tags,
-    bulk,
 }: Props) {
     const [q, setQ] = useState(filters.q ?? '');
     const [selected, setSelected] = useState<number[]>([]);
@@ -149,6 +144,9 @@ export default function QuestionsIndex({
             {},
             {
                 preserveScroll: true,
+                onSuccess: () => router.flushAll(),
+                onError: (errs) =>
+                    toast.error(errs.status ?? 'Could not change status.'),
             },
         );
     }
@@ -157,6 +155,12 @@ export default function QuestionsIndex({
         if (confirm('Delete this draft question? This cannot be undone.')) {
             router.delete(questionRoutes.destroy(question.id).url, {
                 preserveScroll: true,
+                onSuccess: () => router.flushAll(),
+                onError: (errs) =>
+                    toast.error(
+                        Object.values(errs)[0] ??
+                            'Could not delete the question.',
+                    ),
             });
         }
     }
@@ -167,6 +171,7 @@ export default function QuestionsIndex({
             setSelected([]);
             router.flushAll();
         },
+        onError: () => toast.error('The bulk action failed.'),
     };
 
     function publishSelected() {
@@ -305,17 +310,6 @@ export default function QuestionsIndex({
                         Search
                     </Button>
                 </form>
-
-                {bulk && (
-                    <div className="rounded-md border p-3 text-sm">
-                        {bulk.action === 'published'
-                            ? 'Published'
-                            : 'Unpublished'}{' '}
-                        {bulk.count} question(s).
-                        {bulk.skipped > 0 &&
-                            ` Skipped ${bulk.skipped} without two choices and exactly one correct answer.`}
-                    </div>
-                )}
 
                 {(selectedOnPage.length > 0 ||
                     ((filters.status === 'draft' ||
