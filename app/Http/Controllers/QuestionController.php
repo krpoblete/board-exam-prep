@@ -10,6 +10,7 @@ use App\Models\Choice;
 use App\Models\Question;
 use App\Models\Subject;
 use App\Models\Tag;
+use App\Support\ExamCoverage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -199,6 +200,13 @@ class QuestionController extends Controller
     public function unpublish(Question $question): RedirectResponse
     {
         Gate::authorize('unpublish', $question);
+
+        if (ExamCoverage::wouldBreakPublishedExam($question)) {
+            throw ValidationException::withMessages([
+                'status' => 'A published exam needs this question. Unpublish that exam or publish more questions in this subject first.',
+            ]);
+        }
+
         $question->update(['status' => QuestionStatus::Draft]);
         Inertia::flash('toast', [
             'type' => 'success',
@@ -244,8 +252,9 @@ class QuestionController extends Controller
 
         $changed = 0;
         $skipped = 0;
+        $blocked = 0;
 
-        $apply = function (Collection $questions) use (&$changed, &$skipped, $to, $publishing, $ability): void {
+        $apply = function (Collection $questions) use (&$changed, &$skipped, &$blocked, $to, $publishing, $ability): void {
             foreach ($questions as $question) {
                 Gate::authorize($ability, $question);
 
@@ -255,6 +264,12 @@ class QuestionController extends Controller
 
                 if ($publishing && ! $question->hasValidChoices()) {
                     $skipped++;
+
+                    continue;
+                }
+
+                if (! $publishing && ExamCoverage::wouldBreakPublishedExam($question)) {
+                    $blocked++;
 
                     continue;
                 }
@@ -292,8 +307,12 @@ class QuestionController extends Controller
             $message .= " Skipped {$skipped} without two choices and exactly one correct answer.";
         }
 
+        if ($blocked > 0) {
+            $message .= " Kept {$blocked} published because published exams need them.";
+        }
+
         Inertia::flash('toast', [
-            'type' => $skipped > 0 ? 'warning' : 'success',
+            'type' => $skipped + $blocked > 0 ? 'warning' : 'success',
             'message' => $message,
         ]);
 
