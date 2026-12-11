@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Exam;
 use App\Models\Question;
 use App\Models\Topic;
 use App\Models\User;
@@ -280,5 +281,54 @@ class QuestionTest extends TestCase
             'success',
             'Question published.'
         );
+    }
+
+    public function test_unpublish_is_blocked_when_a_published_exam_needs_the_question(): void
+    {
+        $user = User::factory()->create(['role' => 'instructor']);
+        $topic = Topic::factory()->create();
+        $exam = Exam::factory()->published()->create();
+        $exam->subjects()->attach($topic->subject_id, ['question_count' => 2]);
+        $questions = Question::factory()->published()->count(2)->create(['topic_id' => $topic->id]);
+
+        $this->actingAs($user)
+            ->post("/questions/{$questions[0]->id}/unpublish")
+            ->assertSessionHasErrors('status');
+
+        $this->assertSame('published', $questions[0]->fresh()->status->value);
+    }
+
+    public function test_unpublish_is_allowed_when_enough_published_questions_remain(): void
+    {
+        $user = User::factory()->create(['role' => 'instructor']);
+        $topic = Topic::factory()->create();
+        $exam = Exam::factory()->published()->create();
+        $exam->subjects()->attach($topic->subject_id, ['question_count' => 2]);
+        $questions = Question::factory()->published()->count(3)->create(['topic_id' => $topic->id]);
+
+        $this->actingAs($user)
+            ->post("/questions/{$questions[0]->id}/unpublish")
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('draft', $questions[0]->fresh()->status->value);
+    }
+
+    public function test_bulk_unpublish_keeps_questions_a_published_exam_needs(): void
+    {
+        $user = User::factory()->create(['role' => 'instructor']);
+        $topic = Topic::factory()->create();
+        $exam = Exam::factory()->published()->create();
+        $exam->subjects()->attach($topic->subject_id, ['question_count' => 2]);
+        $questions = Question::factory()->published()->count(3)->create(['topic_id' => $topic->id]);
+
+        $response = $this->actingAs($user)
+            ->post('/questions/bulk-unpublish', ['ids' => $questions->pluck('id')->all()]);
+
+        $this->assertToast(
+            $response,
+            'warning',
+            'Unpublished 1 question(s). Kept 2 published because published exams need them.',
+        );
+        $this->assertSame(2, Question::where('status', 'published')->count());
     }
 }

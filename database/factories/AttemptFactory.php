@@ -28,6 +28,8 @@ class AttemptFactory extends Factory
             'expires_at' => now()->addMinutes(180),
             'submitted_at' => null,
             'score' => null,
+            'correct_count' => null,
+            'passed' => null,
         ];
     }
 
@@ -40,10 +42,12 @@ class AttemptFactory extends Factory
         ]);
     }
 
-    public function submitted(float $score = 85): static
+    public function submitted(float $score = 85, ?bool $passed = null): static
     {
         return $this->state(fn () => [
-            'submitted_at' => now(), 'score' => $score,
+            'submitted_at' => now(),
+            'score' => $score,
+            'passed' => $passed ?? $score >= 80,
         ]);
     }
 
@@ -53,5 +57,10 @@ class AttemptFactory extends Factory
             'started_at' => now()->subHours(4),
             'expires_at' => now()->subHour(),
         ]);
+    }
+
+    public function inProgress(): static
+    {
+        return $this->state(fn () => ['submitted_at' => null]);
     }
 }
