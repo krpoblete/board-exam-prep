@@ -26,6 +26,8 @@ class Attempt extends Model
         'expires_at',
         'submitted_at',
         'score',
+        'correct_count',
+        'passed',
     ];
 
     protected function casts(): array
@@ -36,6 +38,8 @@ class Attempt extends Model
             'expires_at' => 'datetime',
             'submitted_at' => 'datetime',
             'score' => 'decimal:2',
+            'correct_count' => 'integer',
+            'passed' => 'boolean',
         ];
     }
 

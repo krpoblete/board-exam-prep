@@ -20,6 +20,7 @@ class AttemptAnswer extends Model
         'choice_id',
         'is_correct',
         'answered_at',
+        'position',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class AttemptAnswer extends Model
         return [
             'is_correct' => 'boolean',
             'answered_at' => 'datetime',
+            'position' => 'integer',
         ];
     }
 

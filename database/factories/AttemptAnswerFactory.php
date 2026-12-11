@@ -25,6 +25,7 @@ class AttemptAnswerFactory extends Factory
             'choice_id' => null,
             'is_correct' => null,
             'answered_at' => null,
+            'position' => 1,
         ];
     }
 }
