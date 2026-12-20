@@ -1,5 +1,11 @@
 import { Link, usePage } from '@inertiajs/react';
-import { BookOpen, FolderGit2, LayoutGrid, Tags } from 'lucide-react';
+import {
+    BookOpen,
+    ClipboardList,
+    FolderGit2,
+    LayoutGrid,
+    Tags,
+} from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -14,6 +20,9 @@ import {
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
+import questionRoutes from '@/routes/questions';
+import topicRoutes from '@/routes/topics';
+import examRoutes from '@/routes/exams';
 import type { Auth, NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
@@ -27,13 +36,18 @@ const mainNavItems: NavItem[] = [
 const staffNavItems: NavItem[] = [
     {
         title: 'Question bank',
-        href: '/questions',
+        href: questionRoutes.index(),
         icon: BookOpen,
     },
     {
         title: 'Topics',
-        href: '/topics',
+        href: topicRoutes.index(),
         icon: Tags,
+    },
+    {
+        title: 'Exams',
+        href: examRoutes.index(),
+        icon: ClipboardList,
     },
 ];
 

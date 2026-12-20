@@ -63,7 +63,7 @@ class ExamCoverage
     }
 
     /** @return Collection<array-key, int> */
-    private static function publishedCountsBySubject(): Collection
+    public static function publishedCountsBySubject(): Collection
     {
         return DB::table('questions')
             ->join('topics', 'topics.id', '=', 'questions.topic_id')

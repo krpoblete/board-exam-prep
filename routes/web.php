@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ExamController;
 use App\Http\Controllers\QuestionController;
 use App\Http\Controllers\QuestionImportController;
 use App\Http\Controllers\TopicController;
@@ -10,6 +11,12 @@ Route::inertia('/', 'welcome')->name('home');
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
+
+Route::resource('exams', ExamController::class)
+    ->except(['show'])
+    ->whereNumber('exam');
+Route::post('exams/{exam}/publish', [ExamController::class, 'publish'])->name('exams.publish')->whereNumber('exam');
+Route::post('exams/{exam}/unpublish', [ExamController::class, 'unpublish'])->name('exams.unpublish')->whereNumber('exam');
 
 Route::resource('questions', QuestionController::class)
     ->except(['show'])

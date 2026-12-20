@@ -75,4 +75,9 @@ class ExamPolicy
     {
         return false;
     }
+
+    public function manage(User $user): bool
+    {
+        return $user->isStaff();
+    }
 }
